@@ -9,7 +9,8 @@
 
 ## 如何使用
 
-> **注意**：使用前需要先安装 [Nix](https://nixos.org/nix/)，并启用 `flakes` 与 `new-commands`。
+> **注意**：下面的示例需要安装 [Nix](https://nixos.org/nix/)，并启用
+> `flakes` 与 `nix-command`。
 
 直接从本仓库运行软件包（带缓存）：
 
@@ -45,7 +46,6 @@ nix run github:npc-z/nur-packages#some-package
       modules = [
         ({ pkgs, ... }: {
           environment.systemPackages = with pkgs; [
-            # 把本仓库的软件包加进来
             nur-npc-z.packages.${system}.some-package
           ];
         })
@@ -57,8 +57,6 @@ nix run github:npc-z/nur-packages#some-package
 
 ## 软件包
 
-<!-- Add your packages list here -->
-
 | 软件包                                                | 说明                            |
 | -------------------------------------------------- | ----------------------------- |
 | [microneo](https://github.com/sollawen/microNeo)   | 终端 Markdown 编辑器，渲染与编辑在同一窗口完成  |
@@ -67,12 +65,11 @@ nix run github:npc-z/nur-packages#some-package
 
 ## 自动更新
 
-[`update-packages.yml`](.github/workflows/update-packages.yml) 每天运行，最多在 `auto/update-packages` 分支上开一个 PR：先升级钉住的 nixpkgs，再逐个软件包检查上游是否有新版本，并验证变化过的包能否构建。目前它维护 `dbx-desktop`、`microneo` 与 `mousedroid`；新软件包只要遵循下面的约定就能自动接入。
+[`update-packages.yml`](.github/workflows/update-packages.yml) 每天运行，最多在 `auto/update-packages` 分支上开一个 PR：先升级钉住的 nixpkgs，再更新所有带 `update.sh` 的软件包，并验证变化过的包能否构建。它维护 `dbx-desktop`、`microneo` 与 `mousedroid`；新软件包只要遵循下面的约定就能自动接入。
 
-该工作流自身的注释是「它如何工作、为什么这样设计」的权威说明 —— 定时策略、批量更新、`flake.lock` 的归属、哈希重新推导都写在那里。从外部使用需要知道两点：
+`flake.lock` 由该工作流而不是 dependabot 负责升级：依赖哈希既取决于上游源码，也取决于钉住的 nixpkgs 工具链，所以升锁与它导致失效的哈希必须在同一个 PR 里落地。若一个 PR 里只有升锁、没有任何软件包变化，则要等这个 pin 满六天（或手动触发）才会开；手动运行时可用 `flake: false` 完全不动 nixpkgs。
 
-- **`flake.lock` 由机器人负责升级**，而不是 dependabot：依赖哈希是钉住的 nixpkgs 工具链的函数，而不只是上游源码的函数，所以升锁与它导致失效的哈希必须在同一个 PR 里落地。若一个 PR 里只有升锁、没有任何软件包变化，则要等这个 pin 满一周（或手动触发）才会开；手动运行时可用 `flake: false` 完全不动 nixpkgs。
-- **[`build.yml`](.github/workflows/build.yml) 使用 `flake.lock` 钉住的 nixpkgs 构建** —— 用三个通道评估包集合只是兼容性信号 —— 因此软件包必须显式传入自己的工具链（例如 `pnpm = pnpm_11`），而不能依赖 nixpkgs 可能改变指向的默认值。
+[`build.yml`](.github/workflows/build.yml) 使用 `flake.lock` 钉住的 nixpkgs 构建；用三个通道评估包集合只是兼容性信号。
 
 ### 约定
 
@@ -97,7 +94,7 @@ nix run github:npc-z/nur-packages#some-package
 
 由 `github-actions[bot]` 创建的 PR，其 CI 运行会被 GitHub 挂起，直到有写权限的用户批准 —— 这样可以避免自动生成的代码静默运行那些能接触密钥的工作流（见 [变更说明](https://github.blog/changelog/2026-06-11-bot-created-pull-requests-can-run-workflows-if-approved/)）。因此本工作流用一个 fine-grained PAT（存为 `UPDATE_TOKEN` secret）来创建 PR，使 PR 的作者成为真实用户，其 `build.yml` 检查便会自行开始。若该 secret 不存在，则回退使用 `GITHUB_TOKEN`：PR 仍会照常创建，只是检查需要人工点一下批准。
 
-Token 权限（fine-grained，仅限本仓库）：`Contents: Read and write`、`Pull requests: Read and write`。使用 [`scripts/setup-update-token.sh`](scripts/setup-update-token.sh) 创建并写入 secret —— 它会引导你打开 token 页面并保存。
+Token 权限（fine-grained，仅限本仓库）：`Contents: Read and write`、`Pull requests: Read and write`。使用 [`scripts/setup-update-token.sh`](scripts/setup-update-token.sh) 创建并写入 secret。
 
 ### 手动更新
 

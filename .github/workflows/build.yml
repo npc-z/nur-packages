@@ -31,10 +31,8 @@ on:
       - '.github/workflows/build.yml'
   workflow_dispatch:
 jobs:
-  # Compatibility signal: the package set must still *evaluate* against the
-  # nixpkgs channels users may bring. Evaluation never realises a
-  # fixed-output derivation, so a channel bump cannot fail this job over a
-  # stale dependency hash.
+  # Evaluate against the channels users may bring; evaluation never realises
+  # fixed-output derivations, so a stale hash cannot fail this job.
   evaluate:
     name: "Evaluate (${{ matrix.nixPath }})"
     strategy:
@@ -68,12 +66,9 @@ jobs:
           -I "nixpkgs=$(nix-instantiate --find-file nixpkgs)" \
           -I "$PWD"
 
-  # Build and cache against the nixpkgs revision pinned in flake.lock, which is
-  # also the revision the update bot derives hashes with. Building against a
-  # moving channel instead would fail whenever that channel's pnpm or node
-  # toolchain moves, because pnpmDeps/npmDeps hashes are a function of the
-  # toolchain: nixpkgs promoted pnpm 12 to `pkgs.pnpm` and every pnpm-based
-  # package hash changed with it, while flake.lock still said pnpm 11.
+  # Build against the revision pinned in flake.lock, which is also what the
+  # update bot derives hashes with. A moving channel retargets pnpm/node and
+  # invalidates the pnpmDeps/npmDeps hashes.
   build:
     needs: evaluate
     strategy:

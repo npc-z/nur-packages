@@ -9,7 +9,8 @@
 
 ## How to use
 
-> **NOTE**: To follow the following usage, you need to have [Nix](https://nixos.org/nix/) installed with `flakes` & `new-commands` enabled first.
+> **NOTE**: The examples below require [Nix](https://nixos.org/nix/) with
+> `flakes` and `nix-command` enabled.
 
 Run packages directly from this repository (with cache):
 
@@ -45,7 +46,6 @@ Use this repository in `flake.nix`:
       modules = [
         ({ pkgs, ... }: {
           environment.systemPackages = with pkgs; [
-            # Add packages from this repo
             nur-npc-z.packages.${system}.some-package
           ];
         })
@@ -57,8 +57,6 @@ Use this repository in `flake.nix`:
 
 ## Packages
 
-<!-- Add your packages list here -->
-
 | Package                                            | Description                                                         |
 | -------------------------------------------------- | ------------------------------------------------------------------- |
 | [microneo](https://github.com/sollawen/microNeo)   | Terminal Markdown editor that renders and edits in the same window  |
@@ -69,24 +67,20 @@ Use this repository in `flake.nix`:
 
 [`update-packages.yml`](.github/workflows/update-packages.yml) runs daily and
 opens at most one pull request on `auto/update-packages`: it bumps the pinned
-nixpkgs, checks every package for a new upstream release, and verifies the
-changed ones build. Today it maintains `dbx-desktop`, `microneo` and
-`mousedroid`; a new package joins by following the convention below.
+nixpkgs, updates every package that has an `update.sh`, and verifies the
+changed ones build. It maintains `dbx-desktop`, `microneo`, and `mousedroid`; a
+new package joins by following the convention below.
 
-The workflow's own comment is the reference for how and why it works — the
-schedule, the batching, `flake.lock` ownership and the hash re-derivation are
-all documented there. Two consequences are worth knowing from the outside:
+`flake.lock` is owned by the workflow rather than dependabot: dependency hashes
+are a function of the pinned nixpkgs toolchain as well as of the upstream
+sources, so the bump and the hashes it invalidates must land in the same pull
+request. A pull request containing only the lock is opened once the pin is six
+days old, or on a manual run; pass `flake: false` on a manual run to leave
+nixpkgs untouched.
 
-- **`flake.lock` is owned by the bot**, not dependabot, because the dependency
-  hashes are a function of the pinned nixpkgs toolchain rather than of the
-  upstream sources alone: the bump and the hashes it invalidates land in the
-  same pull request. A pull request that would contain nothing but the lock is
-  only opened once the pin is a week old, or on a manual run; pass
-  `flake: false` on a manual run to leave nixpkgs untouched.
-- **[`build.yml`](.github/workflows/build.yml) builds against the pinned
-  nixpkgs** — evaluating the package set against three channels is only a
-  compatibility signal — so packages pass their toolchain explicitly
-  (`pnpm = pnpm_11`) instead of relying on a default that nixpkgs may retarget.
+[`build.yml`](.github/workflows/build.yml) builds against the pinned nixpkgs;
+evaluating the package set against three channels is only a compatibility
+signal.
 
 ### Convention
 
@@ -108,9 +102,9 @@ all documented there. Two consequences are worth knowing from the outside:
    ```
 
 3. **`pkgs/<name>/update.sh`** is a copy of an existing one (the package name
-   is derived from the script's own path) and only needs its `version_regex`
-   adjusted if upstream tags are not plain `vX.Y.Z` — `mousedroid`, whose tags
-   are two-component, uses `^v([0-9]+\.[0-9]+)$`.
+   is derived from the script's own path); only its `version_regex` needs
+   adjusting when upstream tags are not plain `vX.Y.Z` — `mousedroid`, whose
+   tags are two-component, uses `^v([0-9]+\.[0-9]+)$`.
 
 The updater (`nix-update`) then rewrites `hashes.json` alone, so a bot pull
 request only ever changes data — never packaging code.
@@ -129,8 +123,7 @@ approval click.
 
 Token scopes (fine-grained, this repository only): `Contents: Read and write`,
 `Pull requests: Read and write`. Create and store it with
-[`scripts/setup-update-token.sh`](scripts/setup-update-token.sh), which walks
-through the token page and writes the secret.
+[`scripts/setup-update-token.sh`](scripts/setup-update-token.sh).
 
 ### Updating by hand
 
@@ -146,5 +139,3 @@ UPDATE_DEPS_ONLY=1 nix shell --inputs-from . nixpkgs#nix-update -c ./pkgs/dbx-de
 ```
 
 Then verify with `nix build .#dbx-desktop`.
-
-

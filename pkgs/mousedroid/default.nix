@@ -29,18 +29,18 @@ stdenv.mkDerivation (finalAttrs: {
   sourceRoot = "source/server";
 
   postPatch = ''
-    # Fix ASIO 1.38+ compatibility: from_string removed, use make_address
+    # ASIO 1.38+ removed from_string in favour of make_address.
     substituteInPlace src/net/server.cpp \
       --replace-fail 'asio::ip::address::from_string' 'asio::ip::make_address'
 
-    # Fix CMakeLists.txt: exclude Windows source files on non-Windows platforms
+    # Upstream's source glob includes Windows-only sources; drop them.
     substituteInPlace CMakeLists.txt \
       --replace-fail 'file(GLOB_RECURSE ALL_SRC src/*.cpp)' \
         'file(GLOB_RECURSE ALL_SRC src/*.cpp)
 file(GLOB_RECURSE WIN32_SRC src/input/win32/*.cpp)
 list(REMOVE_ITEM ALL_SRC ''${WIN32_SRC})'
 
-    # Fix adb path: on Linux, use adb from PATH instead of ./adb
+    # Point the hardcoded ./adb at the packaged adb.
     substituteInPlace src/settingsmanager.cpp \
       --replace-fail './adb' '${android-tools}/bin/adb'
   '';
@@ -74,8 +74,8 @@ list(REMOVE_ITEM ALL_SRC ''${WIN32_SRC})'
     })
   ];
 
-  # Upstream CMakeLists.txt has no install target; install manually.
-  # cmake does out-of-tree builds, so we stash the source dir first.
+  # Upstream has no install target; CMake builds out of tree, so stash the
+  # source dir for installPhase.
   preConfigure = ''
     mousedroidSrc=$PWD
   '';

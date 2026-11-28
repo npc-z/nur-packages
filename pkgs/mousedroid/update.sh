@@ -27,17 +27,13 @@ if ! git ls-files --error-unmatch "$package_dir/hashes.json" >/dev/null 2>&1; th
   exit 1
 fi
 
-# ── per-package settings ─────────────────────────────────────────────── #
-# Only tags matching this regex are considered; mousedroid tags are
-# two-component (v1.5), not three.
+# mousedroid tags are two-component (v1.5), not three.
 version_regex='^v([0-9]+\.[0-9]+)$'
 
 args=(
   --flake
-  # The releases API is paginated, so it stays correct even when upstream
-  # publishes a burst of unrelated releases between two runs. The releases.atom
-  # feed nix-update uses by default only lists the most recent releases and can
-  # miss the wanted one entirely.
+  # The releases API is paginated; the default releases.atom feed can miss an
+  # older release.
   --use-github-releases
   --version-regex "$version_regex"
   # Send version and hash rewrites to the data file instead of the expression.

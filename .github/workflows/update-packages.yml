@@ -1,46 +1,13 @@
 name: Update packages
 
-# Automatic updates for this repository. This comment is the reference for how
-# the updater works and why; README "Automatic updates" only documents the
-# convention a package has to follow (hashes.json + update.sh).
-#
-# What a run does: bump the pinned nixpkgs once, update every package against
-# it, verify the changed ones build, and open a single pull request.
-#
-# ── Why the lock bump lives here and not in dependabot ─────────────────── #
-# Several fixed-output hashes (`pnpmDepsHash`, `npmDepsHash`, `cargoDepsHash`,
-# …) are a function of the nixpkgs toolchain, not of the upstream sources
-# alone: nixpkgs promoting pnpm 11 to 12 changed every pnpm hash here while
-# the package versions stayed put. Dependabot would bump flake.lock *without*
-# re-deriving those hashes, so a lock-only change could land with stale hashes
-# behind it and break build.yml on main. Bumping the lock in this workspace and
-# re-deriving the hashes against it keeps the two in one pull request — that is
-# the `UPDATE_DEPS_ONLY` pass in "Update packages" below. For the same reason
-# `.github/dependabot.yml` leaves flake.lock to this workflow.
-#
-# ── Why one batch instead of one job per package ──────────────────────── #
-# While every package ran as its own matrix job, each job bumped the same lock
-# and therefore opened its own copy of it: N identical "update nixpkgs" pull
-# requests for a single lock change. One batch keeps the invariant without the
-# duplicates. A package that fails no longer aborts the run either; its edits
-# are reverted, it is reported in the PR body, and the run is failed at the end.
-#
-# ── Why a lock-only run usually opens nothing ─────────────────────────── #
-# On a daily schedule "nixpkgs moved, but no hash drifted" is the normal
-# outcome, and filing that pull request every day is noise. The bump rides
-# along with the next package change instead; a lock-only PR is only opened
-# once the pin has been sitting still for a week, or on a manual run. See the
-# `lock_max_age_days` gate in "Collect changes".
-#
-# ── Why the schedule is where it is ───────────────────────────────────── #
-# GitHub's cron delivery is best-effort: this repository's history shows
-# schedule runs landing one to two hours late, and a weekly slot that was
-# dropped entirely. Hence the deliberate off-the-hour minute, and a daily
-# cadence so that a delayed or dropped slot costs at most a day of drift.
+# Automatic updates: bump the pinned nixpkgs, update every package, verify the
+# changed builds, then open one pull request. See README "Automatic updates"
+# for the policy behind it.
 
 on:
   schedule:
-    # Daily, deliberately off the hour; see "Why the schedule is where it is".
+    # Daily and off the hour: GitHub cron delivery can run hours late or drop
+    # a slot, so a missed run costs at most a day.
     - cron: '23 4 * * *'
   workflow_dispatch:
     inputs:
@@ -79,10 +46,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          # The lock-only PR gate reads flake.lock's own history. A depth-1
-          # checkout truncates it so that the shallow boundary commit looks like
-          # it touched every file, which would make the pin look brand new on
-          # every run and suppress the pull request forever.
+          # The lock-only gate reads flake.lock's history; a shallow clone makes
+          # the boundary commit look like it touched every file.
           fetch-depth: 0
 
       - name: Install nix
@@ -129,19 +94,16 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           UPDATE_VERSION: ${{ inputs.version }}
         run: |
-          # A failing package must not abort the loop: the failure is recorded
-          # and reported instead, and the packages that did update still deserve
-          # a pull request. (`if`/`||` guards are what keep the shell's -e from
-          # ending the step on the first broken package.)
+          # A failing package must not abort the loop: record it and let the
+          # other packages' updates through.
           set -uo pipefail
           failed=""
           for package in $PACKAGES; do
             echo "::group::update $package"
             if ! nix shell --inputs-from . nixpkgs#nix-update \
                  -c "./pkgs/$package/update.sh"; then
-              # A failed nix-update can leave a half-written hashes.json
-              # behind. This run continues, so drop that package's edits
-              # instead of committing them.
+              # A failed nix-update can leave a half-written hashes.json; drop
+              # this package's edits instead of committing them.
               git checkout -- "pkgs/$package"
               git clean -fdq -- "pkgs/$package"
               failed="$failed $package"
@@ -157,9 +119,7 @@ jobs:
           if [ -n "${failed// /}" ]; then
             echo "::warning::nix-update failed for:$failed"
           fi
-          # Partial failures are reported at the end of the run; they must not
-          # turn into a failed step here, because the pull request still has to
-          # be opened.
+          # Partial failures are reported at the end; the PR must still open.
           exit 0
 
       - name: Collect changes
@@ -168,8 +128,8 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
         run: |
           set -uo pipefail
-          # Lock-only pull requests: see "Why a lock-only run usually opens
-          # nothing" in the header. 0 = never open one.
+          # Open a lock-only pull request only once the pin is this old; 0
+          # disables it.
           lock_max_age_days=6
           : > "$RUNNER_TEMP/changes.tsv"
           changed_packages=""
@@ -226,16 +186,9 @@ jobs:
           fi
           git --no-pager diff --stat -- pkgs flake.lock
 
-      # A build realises every fixed-output dependency before compiling, so a
-      # stale hash fails here within minutes; there is no separate hash-only
-      # step to keep this package-agnostic.
-      #
-      # This build is also the unattended gate. Since GitHub's 2026-06 change, a
-      # pull request opened by github-actions[bot] *can* run build.yml, but the
-      # run is held until a user with write access approves it. Passing
-      # UPDATE_TOKEN (a fine-grained PAT) below makes the pull request
-      # user-authored, so its CI runs on its own — and this build still guards
-      # the case where no PAT is configured.
+      # A build realises every fixed-output dependency, so a stale hash fails
+      # here. This is also the unattended gate: a user-authored pull request
+      # (UPDATE_TOKEN) runs build.yml without approval.
       - name: Verify package builds
         id: build
         if: steps.changes.outputs.changed == 'true' && (github.event_name == 'schedule' || inputs.build)
@@ -310,8 +263,6 @@ jobs:
             title="auto: update $list$more"
           fi
 
-          # Everything dynamic goes into the `changes` output; the surrounding
-          # prose lives in the create-pull-request step below.
           {
             if [ -n "$(git status --porcelain -- flake.lock)" ]; then
               old_rev="$(git show HEAD:flake.lock | jq -r '.nodes.nixpkgs.locked.rev' | cut -c1-7)"
@@ -385,8 +336,8 @@ jobs:
             > The same branch is reused, so this pull request is updated in place
             > instead of a new one being opened on every run.
 
-      # The pull request has been opened by now; failing afterwards is what
-      # makes a broken package visible without discarding everyone else's work.
+      # Fail after the pull request opens, so a broken package is visible
+      # without discarding the rest.
       - name: Fail when a package could not be updated or built
         if: always() && (steps.update.outputs.failed != '' || steps.build.outputs.failed != '')
         env:
