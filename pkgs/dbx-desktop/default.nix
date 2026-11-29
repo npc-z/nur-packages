@@ -66,6 +66,14 @@ stdenv.mkDerivation (finalAttrs: {
     hash = versionData.cargoDepsHash;
   };
 
+  # nixpkgs 26.11's cargoSetupHook exports AWS_LC_SYS_USE_SYSTEM=1 (plus the
+  # pkg-config switches for sqlite, zstd, libgit2, …) to prefer Nixpkgs' C
+  # libraries. This derivation drives the hook directly and supplies no
+  # crate-specific inputs, so aws-lc-sys aborts looking for an AWS-LC that was
+  # never provided. Build the vendored sources, which is what the pinned
+  # Cargo.lock and dbx's LIBSQLITE3_FLAGS expect.
+  dontCargoUseSystemLibs = true;
+
   nativeBuildInputs = [
     rustPlatform.rust.cargo
     rustPlatform.rust.rustc
