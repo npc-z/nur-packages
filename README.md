@@ -57,19 +57,20 @@ Use this repository in `flake.nix`:
 
 ## Packages
 
-| Package                                            | Description                                                         |
-| -------------------------------------------------- | ------------------------------------------------------------------- |
-| [microneo](https://github.com/sollawen/microNeo)   | Terminal Markdown editor that renders and edits in the same window  |
-| [mousedroid](https://github.com/darusc/Mousedroid) | Transform your Android phone into a cross-platform mouse & keyboard |
-| [dbx-desktop](https://github.com/t8y2/dbx)         | Lightweight database management tool for 70+ databases (Tauri 2)    |
+| Package                                               | Description                                                         |
+| ----------------------------------------------------- | ------------------------------------------------------------------- |
+| [microneo](https://github.com/sollawen/microNeo)      | Terminal Markdown editor that renders and edits in the same window  |
+| [mousedroid](https://github.com/darusc/Mousedroid)    | Transform your Android phone into a cross-platform mouse & keyboard |
+| [dbx-desktop](https://github.com/t8y2/dbx)            | Lightweight database management tool for 70+ databases (Tauri 2)    |
+| [mareader](https://github.com/codewiththiha/mareader) | Reader for PDFs and EPUBs with notes and read-aloud                 |
 
 ## Automatic updates
 
 [`update-packages.yml`](.github/workflows/update-packages.yml) runs daily and
 opens at most one pull request on `auto/update-packages`: it bumps the pinned
 nixpkgs, updates every package that has an `update.sh`, and verifies the
-changed ones build. It maintains `dbx-desktop`, `microneo`, and `mousedroid`; a
-new package joins by following the convention below.
+changed ones build. It maintains `dbx-desktop`, `mareader`, `microneo`, and
+`mousedroid`; a new package joins by following the convention below.
 
 `flake.lock` is owned by the workflow rather than dependabot: dependency hashes
 are a function of the pinned nixpkgs toolchain as well as of the upstream
