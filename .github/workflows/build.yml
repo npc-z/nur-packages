@@ -48,7 +48,7 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@v7
     - name: Install nix
-      uses: cachix/install-nix-action@v31
+      uses: cachix/install-nix-action@v32
       with:
         nix_path: "${{ matrix.nixPath }}"
         extra_nix_config: |
@@ -102,7 +102,7 @@ jobs:
         rev="$(jq -r '.nodes.nixpkgs.locked.rev' flake.lock)"
         echo "nixPath=nixpkgs=https://github.com/NixOS/nixpkgs/archive/${rev}.tar.gz" >> "$GITHUB_OUTPUT"
     - name: Install nix
-      uses: cachix/install-nix-action@v31
+      uses: cachix/install-nix-action@v32
       with:
         nix_path: "${{ steps.pinned.outputs.nixPath }}"
         extra_nix_config: |
