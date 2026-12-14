@@ -61,12 +61,11 @@ nix run github:npc-z/nur-packages#some-package
 | ----------------------------------------------------- | ---------------------------------------------- |
 | [microneo](https://github.com/sollawen/microNeo)      | 终端 Markdown 编辑器，渲染与编辑在同一窗口完成 |
 | [mousedroid](https://github.com/darusc/Mousedroid)    | 把 Android 手机变成跨平台的鼠标与键盘          |
-| [dbx-desktop](https://github.com/t8y2/dbx)            | 支持 70+ 数据库的轻量数据库管理工具（Tauri 2） |
 | [mareader](https://github.com/codewiththiha/mareader) | 带笔记与朗读功能的 PDF、EPUB 阅读器            |
 
 ## 自动更新
 
-[`update-packages.yml`](.github/workflows/update-packages.yml) 每天运行，最多在 `auto/update-packages` 分支上开一个 PR：先升级钉住的 nixpkgs，再更新所有带 `update.sh` 的软件包，并验证变化过的包能否构建。它维护 `dbx-desktop`、`mareader`、`microneo` 与 `mousedroid`；新软件包只要遵循下面的约定就能自动接入。
+[`update-packages.yml`](.github/workflows/update-packages.yml) 每天运行，最多在 `auto/update-packages` 分支上开一个 PR：先升级钉住的 nixpkgs，再更新所有带 `update.sh` 的软件包，并验证变化过的包能否构建。它维护 `mareader`、`microneo` 与 `mousedroid`；新软件包只要遵循下面的约定就能自动接入。
 
 `flake.lock` 由该工作流而不是 dependabot 负责升级：依赖哈希既取决于上游源码，也取决于钉住的 nixpkgs 工具链，所以升锁与它导致失效的哈希必须在同一个 PR 里落地。若一个 PR 里只有升锁、没有任何软件包变化，则要等这个 pin 满六天（或手动触发）才会开；手动运行时可用 `flake: false` 完全不动 nixpkgs。
 
@@ -101,13 +100,13 @@ Token 权限（fine-grained，仅限本仓库）：`Contents: Read and write`、
 
 ```sh
 # 更新到最新稳定版
-nix shell --inputs-from . nixpkgs#nix-update -c ./pkgs/dbx-desktop/update.sh
+nix shell --inputs-from . nixpkgs#nix-update -c ./pkgs/mareader/update.sh
 
 # 或指定精确版本
-UPDATE_VERSION=0.6.16 nix shell --inputs-from . nixpkgs#nix-update -c ./pkgs/dbx-desktop/update.sh
+UPDATE_VERSION=0.0.7 nix shell --inputs-from . nixpkgs#nix-update -c ./pkgs/mareader/update.sh
 
 # 或只针对当前钉住的 nixpkgs 重新推导依赖哈希
-UPDATE_DEPS_ONLY=1 nix shell --inputs-from . nixpkgs#nix-update -c ./pkgs/dbx-desktop/update.sh
+UPDATE_DEPS_ONLY=1 nix shell --inputs-from . nixpkgs#nix-update -c ./pkgs/mareader/update.sh
 ```
 
-然后用 `nix build .#dbx-desktop` 验证。
+然后用 `nix build .#mareader` 验证。

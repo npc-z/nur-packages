@@ -61,7 +61,6 @@ Use this repository in `flake.nix`:
 | ----------------------------------------------------- | ------------------------------------------------------------------- |
 | [microneo](https://github.com/sollawen/microNeo)      | Terminal Markdown editor that renders and edits in the same window  |
 | [mousedroid](https://github.com/darusc/Mousedroid)    | Transform your Android phone into a cross-platform mouse & keyboard |
-| [dbx-desktop](https://github.com/t8y2/dbx)            | Lightweight database management tool for 70+ databases (Tauri 2)    |
 | [mareader](https://github.com/codewiththiha/mareader) | Reader for PDFs and EPUBs with notes and read-aloud                 |
 
 ## Automatic updates
@@ -69,8 +68,8 @@ Use this repository in `flake.nix`:
 [`update-packages.yml`](.github/workflows/update-packages.yml) runs daily and
 opens at most one pull request on `auto/update-packages`: it bumps the pinned
 nixpkgs, updates every package that has an `update.sh`, and verifies the
-changed ones build. It maintains `dbx-desktop`, `mareader`, `microneo`, and
-`mousedroid`; a new package joins by following the convention below.
+changed ones build. It maintains `mareader`, `microneo`, and `mousedroid`; a
+new package joins by following the convention below.
 
 `flake.lock` is owned by the workflow rather than dependabot: dependency hashes
 are a function of the pinned nixpkgs toolchain as well as of the upstream
@@ -130,13 +129,13 @@ Token scopes (fine-grained, this repository only): `Contents: Read and write`,
 
 ```sh
 # newest stable release
-nix shell --inputs-from . nixpkgs#nix-update -c ./pkgs/dbx-desktop/update.sh
+nix shell --inputs-from . nixpkgs#nix-update -c ./pkgs/mareader/update.sh
 
 # or pin an exact version
-UPDATE_VERSION=0.6.16 nix shell --inputs-from . nixpkgs#nix-update -c ./pkgs/dbx-desktop/update.sh
+UPDATE_VERSION=0.0.7 nix shell --inputs-from . nixpkgs#nix-update -c ./pkgs/mareader/update.sh
 
 # or re-derive the dependency hashes for the locked nixpkgs only
-UPDATE_DEPS_ONLY=1 nix shell --inputs-from . nixpkgs#nix-update -c ./pkgs/dbx-desktop/update.sh
+UPDATE_DEPS_ONLY=1 nix shell --inputs-from . nixpkgs#nix-update -c ./pkgs/mareader/update.sh
 ```
 
-Then verify with `nix build .#dbx-desktop`.
+Then verify with `nix build .#mareader`.
