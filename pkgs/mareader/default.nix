@@ -89,11 +89,15 @@ rustPlatform.buildRustPackage (finalAttrs: {
     # build uses the nixpkgs rustc, which is already that version.
     rm rust-toolchain.toml
 
-    # ai-pool splices the workspace README into its crate docs, but vendoring a
-    # git dependency copies only the crate directory, so that file is absent.
+    # ai-pool's crate docs include its README; a git dependency vendored by
+    # Nix carries no README, while the crates.io release ships one.
+    # FIXME: drop this block once mareader is updated to 0.1.0, where
+    # ai-pool comes from crates.io with a README and needs no patch.
     aiPoolLib=$(find "$cargoDepsCopy" -path '*/ai-pool-*/src/lib.rs' -print -quit)
-    substituteInPlace "$aiPoolLib" \
-      --replace-fail '#![doc = include_str!("../../../README.md")]' ""
+    if [ -n "$aiPoolLib" ] && [ ! -f "$(dirname "$aiPoolLib")/../README.md" ]; then
+      substituteInPlace "$aiPoolLib" \
+        --replace-fail '#![doc = include_str!("../../../README.md")]' ""
+    fi
   '';
 
   postInstall = ''
